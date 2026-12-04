@@ -536,6 +536,9 @@ function stageScene(name, seed) {
     game.scanner.contact = host;
     game.scanner.contactDist = 999;
     game.scanner.pulses.push({ x: ship.x, y: ship.y, r: 120, max: 420, hit: new Set() });
+    // The staged surveys fire toasts; the cover frame reads cleaner without
+    // one hanging over the star, so hide it for the portrait.
+    hud.toast.classList.add('hidden');
   }
   if (name === 'cover') {
     const star = game.sector.systems[2].star;

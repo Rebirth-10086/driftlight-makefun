@@ -30,12 +30,17 @@ const server = createServer(async (req, res) => {
 });
 await new Promise((r) => server.listen(8371, r));
 
-const SCENES = [
+const ALL_SCENES = [
   ['cover', '01-cover.jpg'],
   ['encounter', '02-encounter.jpg'],
   ['course', '03-course.jpg'],
   ['discovery', '04-discovery.jpg'],
 ];
+const only = process.argv[2];
+const SCENES = only ? ALL_SCENES.filter(([name]) => name === only) : ALL_SCENES;
+// Every scene shoots seed 7: its third system composes the densest cover
+// (a warmer seed was tried and framed worse - more empty space, no life).
+const seedFor = () => 7;
 
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
 const page = await browser.newPage();
@@ -48,7 +53,7 @@ page.on('requestfailed', (req) => problems.push(`requestfailed: ${req.url()}`));
 page.on('request', (req) => { if (!req.url().startsWith('http://localhost:8371')) problems.push(`external request: ${req.url()}`); });
 
 for (const [scene, name] of SCENES) {
-  await page.goto(`http://localhost:8371/index.html?scene=${scene}&seed=7`, { waitUntil: 'networkidle0' });
+  await page.goto(`http://localhost:8371/index.html?scene=${scene}&seed=${seedFor(scene)}`, { waitUntil: 'networkidle0' });
   await new Promise((r) => setTimeout(r, 1100));
   await page.screenshot({ path: join(shotsDir, name), type: 'jpeg', quality: 82 });
   console.log(`shot ${name} (scene=${scene})`);

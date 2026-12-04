@@ -33,7 +33,15 @@ html, body {
 .num.gold { color: var(--gold); }
 .bar { width: 130px; height: 10px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; background: rgba(255,255,255,.06); }
 #fuel-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff9d5c, var(--gold)); transition: width .2s; }
-#objective { margin-left: auto; font-size: 12.5px; color: var(--ink); opacity: .92; text-align: right; max-width: 430px; }
+/* The objective rides as a pill at bottom center: in the top bar it was
+   squeezed into a narrow column beside the side panel and wrapped badly. */
+#objective {
+  position: fixed; bottom: 36px; left: 50%; transform: translateX(-50%);
+  z-index: 4; white-space: nowrap;
+  font-size: 12.5px; color: var(--ink);
+  background: rgba(8, 16, 28, .78); border: 1px solid var(--line);
+  border-radius: 6px; padding: 5px 12px;
+}
 
 /* ---- right side: scan panel + discovery log ---- */
 #side {

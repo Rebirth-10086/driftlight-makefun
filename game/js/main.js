@@ -7,9 +7,11 @@ import { generateSector, stepOrbits, WORLD } from './galaxy.js';
 import { createShip, stepShip, speedOf, damageHull } from './ship.js';
 import { createScanner, fireScan, stepScanner, SCAN_COST } from './scanner.js';
 import { surveyOutcome } from './discoveries.js';
+import { buildEncounter } from './encounters.js';
+import { plotCourse, courseText } from './course.js';
 import { createAudio } from './audio.js';
 import { createCamera, followCamera, drawScene } from './render.js';
-import { grabHud, updateHud, addLog, showToast, renderScanPanel, renderBasePanel, DATA_GOAL, SURVEY_RANGE } from './hud.js';
+import { grabHud, updateHud, addLog, showToast, renderScanPanel, renderBasePanel, renderCourse, renderEvent, hideEvent, DATA_GOAL, SURVEY_RANGE } from './hud.js';
 
 const canvas = document.getElementById('space');
 const ctx = canvas.getContext('2d');
@@ -30,6 +32,7 @@ function newGame(seed) {
     day: 1,
     started: false, docked: false, won: false, over: false, staged: false,
     survey: null, hurtCd: 0, scoopSfxCd: 0,
+    course: null, event: null, eventCd: 0,
     time: 0,
   };
 }
@@ -39,6 +42,8 @@ function init(seed) {
   game.camera.x = game.ship.x - canvas.width / 2;
   game.camera.y = game.ship.y - canvas.height / 2;
   hud.log.innerHTML = '';
+  hideEvent(hud);
+  renderCourse(hud, game, '');
   document.getElementById('basepanel').classList.add('hidden');
   document.getElementById('end-screen').classList.add('hidden');
   addLog(hud, game, 'trade', `<b>Survey commissioned.</b> Chart the three relic sites, bank ${DATA_GOAL} DATA, and come home to Halcyon.`);
@@ -101,6 +106,14 @@ function completeSurvey() {
     audio.discovery();
   }
   if (dead) return shipLost();
+
+  if (outcome.lifeform) {
+    planet.lifeformFound = true;
+    ship.lifeforms.push(outcome.lifeform.name);
+    addLog(hud, game, 'life', `<b>LIFEFORM CATALOGUED — ${outcome.lifeform.name}.</b> ${outcome.lifeform.note} (${ship.lifeforms.length}/${game.sector.lifeTotal})`);
+    showToast(hud, `LIFEFORM CATALOGUED — ${outcome.lifeform.name}`, `${ship.lifeforms.length} of ${game.sector.lifeTotal} species`);
+    audio.relic();
+  }
 
   if (outcome.artifact) {
     const a = outcome.artifact;
@@ -179,13 +192,65 @@ function rescue() {
   audio.trade();
 }
 
+// ---------- encounters ----------
+
+// The effects an encounter outcome may use, gathered in one place so
+// encounters.js never reaches into the HUD or the audio engine directly.
+function encounterFx() {
+  return {
+    log: (kind, html) => addLog(hud, game, kind, html),
+    toast: (title, sub) => showToast(hud, title, sub),
+    sound: (name) => { if (audio[name]) audio[name](); },
+    damage: (amount) => damageHull(game.ship, amount),
+    grantLifeform: (species) => {
+      if (!game.ship.lifeforms.includes(species.name)) game.ship.lifeforms.push(species.name);
+      return `${game.ship.lifeforms.length} of ${game.sector.lifeTotal} species`;
+    },
+  };
+}
+
+function openEvent(kind, ref) {
+  if (game.event || game.over || game.docked) return;
+  const def = buildEncounter(kind, ref);
+  if (!def) return;
+  game.event = { kind, ref, def };
+  audio.reveal();
+  renderEvent(hud, game, def, chooseEvent);
+}
+
+function chooseEvent(index) {
+  const ev = game.event;
+  if (!ev) return;
+  const choice = ev.def.choices[index];
+  game.event = null;
+  hideEvent(hud);
+  if (ev.ref) ev.ref.done = true;
+  if (ev.kind === 'beacon' && ev.ref) ev.ref.beaconDone = true;
+  const dead = choice.apply(game, encounterFx(), Math.random);
+  game.eventCd = 2.5;
+  updateHud(hud, game);
+  renderScanPanel(hud, game, startSurvey);
+  if (dead === true) shipLost();
+}
+
+function encounterProximity() {
+  if (game.eventCd > 0 || game.event) return;
+  const { sector, ship } = game;
+  for (const d of sector.derelicts) {
+    if (!d.done && distTo(d.x, d.y) < 120) return openEvent('derelict', d);
+  }
+  if (!sector.trader.done && distTo(sector.trader.x, sector.trader.y) < 120) return openEvent('trader', sector.trader);
+  if (!sector.leviathan.done && distTo(sector.leviathan.x, sector.leviathan.y) < 190) return openEvent('leviathan', sector.leviathan);
+}
+
 // ---------- per-frame update ----------
 
 function update(dt) {
   const { ship, sector } = game;
   game.time += dt;
-  if (!game.started || game.docked || game.over) return;
+  if (!game.started || game.docked || game.over || game.event) return;
 
+  if (game.eventCd > 0) game.eventCd -= dt;
   game.day += dt / 12;
   stepOrbits(sector, dt);
   stepShip(ship, input, dt);
@@ -239,7 +304,22 @@ function update(dt) {
     audio.reveal();
     addLog(hud, game, 'survey', `<b>Scan contact — ${planet.name}.</b> ${planet.traits.join(' · ')}.${planet.hazard ? ` Hazard read: ${planet.hazard}.` : ''}`);
     renderScanPanel(hud, game, startSurvey);
+    if (planet.beacon && !planet.beaconDone) openEvent('beacon', planet);
   });
+
+  encounterProximity();
+
+  // A plotted course ends when the target star is reached.
+  if (game.course) {
+    if (distTo(game.course.x, game.course.y) < 110) {
+      addLog(hud, game, 'trade', `<b>Course complete.</b> ${game.course.name} system, as plotted.`);
+      game.course = null;
+      renderCourse(hud, game, '');
+    } else {
+      game.course = plotCourse(ship, game.course);
+      renderCourse(hud, game, courseText(game.course));
+    }
+  }
 
   // Survey channel: hold position near the planet while the rig works.
   if (game.survey) {
@@ -288,7 +368,32 @@ addEventListener('keyup', (e) => {
   if (KEYMAP[e.code]) input[KEYMAP[e.code]] = false;
   if (e.code === 'KeyF') input.survey = false;
 });
-canvas.addEventListener('pointerdown', () => { audio.unlock(); tryScan(); });
+canvas.addEventListener('pointerdown', (e) => {
+  audio.unlock();
+  if (!game.started || game.docked || game.over || game.event) return;
+  // A click near a star plots a course to it and prices the trip; a click
+  // anywhere else fires the scan pulse, as before.
+  const wx = e.clientX + game.camera.x;
+  const wy = e.clientY + game.camera.y;
+  let star = null, bestD = Infinity;
+  for (const system of game.sector.systems) {
+    const d = Math.hypot(system.star.x - wx, system.star.y - wy);
+    if (d < bestD) { bestD = d; star = system.star; }
+  }
+  if (star && bestD < 320) {
+    if (game.course && game.course.name === star.name) {
+      game.course = null;
+      renderCourse(hud, game, '');
+      showToast(hud, 'Course cleared', `${star.name} will keep.`);
+    } else {
+      game.course = plotCourse(game.ship, { x: star.x, y: star.y, name: star.name });
+      renderCourse(hud, game, courseText(game.course));
+      audio.reveal();
+    }
+    return;
+  }
+  tryScan();
+});
 
 document.getElementById('launch').addEventListener('click', () => {
   audio.unlock();
@@ -389,6 +494,30 @@ function stageScene(name, seed) {
     // Frame the base left of the exchange panel instead of behind it.
     game.camera.x = sector.starbase.x - 300;
     game.camera.y = sector.starbase.y - 400;
+  } else if (name === 'encounter') {
+    stageSurvey(sector.planets[0]);
+    stageSurvey(sector.planets[1]);
+    const hulk = sector.derelicts[0];
+    ship.x = hulk.x - 120; ship.y = hulk.y + 55;
+    ship.angle = 0.35;
+    ship.data = 58; ship.fuel = 71; game.day = 11;
+    openEvent('derelict', hulk);
+  } else if (name === 'course') {
+    stageSurvey(sector.planets[0]);
+    stageSurvey(sector.planets[2]);
+    const host = sector.systems[1].planets[0];
+    host.scanned = true;
+    ship.x = host.x - 260; ship.y = host.y + 330;
+    ship.vx = 95; ship.vy = 62;
+    ship.angle = Math.atan2(ship.vy, ship.vx);
+    ship.thrusting = true;
+    prefillPlume(ship, 22);
+    ship.data = 64; ship.fuel = 78; game.day = 8;
+    game.scanner.contact = host;
+    game.scanner.contactDist = 999;
+    const far = sector.systems[4].star;
+    game.course = plotCourse(ship, { x: far.x, y: far.y, name: far.name });
+    renderCourse(hud, game, courseText(game.course));
   } else {
     // cover: mid-flight between systems, log already filling up.
     stageSurvey(sector.planets[0]);

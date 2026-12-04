@@ -32,9 +32,9 @@ await new Promise((r) => server.listen(8371, r));
 
 const SCENES = [
   ['cover', '01-cover.jpg'],
-  ['orbit', '02-orbit.jpg'],
-  ['discovery', '03-discovery.jpg'],
-  ['base', '04-starbase.jpg'],
+  ['encounter', '02-encounter.jpg'],
+  ['course', '03-course.jpg'],
+  ['discovery', '04-discovery.jpg'],
 ];
 
 const browser = await puppeteer.launch({ headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });

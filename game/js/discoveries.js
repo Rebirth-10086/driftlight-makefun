@@ -31,7 +31,13 @@ export function surveyOutcome(planet, rng) {
     text: '',
     artifact: null,
     relic: false,
+    lifeform: null,
   };
+
+  // A living world may give up the species the sector has been hiding.
+  if (planet.lifeform && !planet.lifeformFound) {
+    outcome.lifeform = planet.lifeform;
+  }
 
   const finds = FIND_TEXT[planet.type] ?? FIND_TEXT.barren;
   outcome.text = finds[Math.floor(rng() * finds.length)];

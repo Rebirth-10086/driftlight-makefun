@@ -105,6 +105,38 @@ export function generateSector(seed) {
     if (host && !host.artifact) host.artifact = artifact;
   });
 
+  // Lifeforms: six named species hide in the sector — five on living worlds,
+  // the sixth out in the dark. The codex counts them all.
+  const LIFE_SPECIES = [
+    { name: 'Lantern Moth', types: ['verdant'], note: 'Wings of living stained glass, feeding on spores the size of dust.' },
+    { name: 'Choir Eel', types: ['ocean'], note: 'It sings at forty hertz, in chords no throat should make.' },
+    { name: 'Sailback Drifter', types: ['ocean', 'verdant'], note: 'A raft of muscle and sail, older than the charts that named it.' },
+    { name: 'Frost Shepherd', types: ['ice'], note: 'It walks the methane lakes on stilts of black ice, herding geysers.' },
+    { name: 'Glass Grazer', types: ['crystal'], note: 'It grazes on sunlight, one wavelength at a time.' },
+  ];
+  const lifeHosts = planets.filter((p) => !p.hasRelic && p.type !== 'giant');
+  let lifeTotal = 0;
+  for (const species of LIFE_SPECIES) {
+    const host = lifeHosts.find((p) => !p.lifeform && species.types.includes(p.type));
+    if (host) { host.lifeform = species; lifeTotal += 1; }
+  }
+  const leviathanSpecies = { name: 'Mirrorback Leviathan', note: 'Its hide catches starlight in slow waves, like weather coming over a ridge.' };
+
+  // Encounter sites: two dead hulls, one unlicensed trader riding the belt,
+  // one vast neighbour in the nebula, and a distress beacon on a mid-sector
+  // world that is neither relic nor giant.
+  const derelicts = [
+    { kind: 'derelict', name: 'Tender Meridian', x: 2080, y: 1300, done: false },
+    { kind: 'derelict', name: 'Pilgrim Vow', x: 3380, y: 560, done: false },
+  ];
+  const trader = { kind: 'trader', name: 'The Painted Tender', x: 1080, y: 1620, done: false };
+  const leviathan = { kind: 'leviathan', name: 'Mirrorback Leviathan', cx: 3560, cy: 420, orbitR: 150, angle: rng() * Math.PI * 2, x: 0, y: 0, done: false, species: leviathanSpecies };
+  leviathan.x = leviathan.cx + Math.cos(leviathan.angle) * leviathan.orbitR;
+  leviathan.y = leviathan.cy + Math.sin(leviathan.angle) * leviathan.orbitR;
+  lifeTotal += 1;
+  const beaconHost = planets.find((p) => !p.hasRelic && p.type !== 'giant' && !p.artifact);
+  if (beaconHost) { beaconHost.beacon = true; beaconHost.beaconDone = false; }
+
   const belt = [];
   for (let i = 0; i < 110; i++) {
     const t = rng();
@@ -140,6 +172,10 @@ export function generateSector(seed) {
     belt,
     nebula,
     starfield,
+    derelicts,
+    trader,
+    leviathan,
+    lifeTotal,
     starbase: { name: 'Halcyon Starbase', x: 480, y: 1520, r: 46 },
   };
 }
@@ -149,5 +185,12 @@ export function stepOrbits(sector, dt) {
     planet.angle += planet.speed * dt;
     planet.x = planet.cx + Math.cos(planet.angle) * planet.orbitR;
     planet.y = planet.cy + Math.sin(planet.angle) * planet.orbitR;
+  }
+  // The leviathan keeps its own slow circuit of the nebula.
+  const lev = sector.leviathan;
+  if (lev) {
+    lev.angle += dt * 0.021;
+    lev.x = lev.cx + Math.cos(lev.angle) * lev.orbitR;
+    lev.y = lev.cy + Math.sin(lev.angle) * lev.orbitR;
   }
 }

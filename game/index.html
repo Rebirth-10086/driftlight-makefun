@@ -21,8 +21,17 @@
   <div class="stat"><label>HULL</label><span id="hull-num" class="num">100</span></div>
   <div class="stat"><label>DAY</label><span id="day-num" class="num">1</span></div>
   <div class="stat"><label>RELICS</label><span id="relic-num" class="num">0 / 3</span></div>
+  <div class="stat"><label>LIFE</label><span id="life-num" class="num">0 / 6</span></div>
   <div id="objective">Chart the three relic sites, bank 300 DATA, then dock at Halcyon Starbase.</div>
 </header>
+
+<div id="course-line" class="hidden"></div>
+
+<section id="eventpanel" class="hidden">
+  <h2 id="event-title">ENCOUNTER</h2>
+  <p id="event-body"></p>
+  <div id="event-choices"></div>
+</section>
 
 <aside id="side">
   <section id="scanpanel">
@@ -53,7 +62,7 @@
   <b>DATA</b>. Scoop fuel from gas giants if you dare, trade at Halcyon Starbase, and bring
   home the relics before the tank runs dry.</p>
   <button id="launch">LAUNCH THE SURVEY</button>
-  <p class="keys">WASD / arrows — thrust &nbsp;·&nbsp; SPACE — scan &nbsp;·&nbsp; F — survey / dock / scoop &nbsp;·&nbsp; mouse — aim scan</p>
+  <p class="keys">WASD / arrows — thrust &nbsp;·&nbsp; SPACE — scan &nbsp;·&nbsp; F — survey / dock / scoop &nbsp;·&nbsp; click a star — plot a course</p>
 </section>
 
 <section id="end-screen" class="hidden">
@@ -62,7 +71,7 @@
   <button id="again">FLY A NEW SECTOR</button>
 </section>
 
-<footer id="help">WASD thrust · SPACE scan · F survey/dock/scoop · R new sector</footer>
+<footer id="help">WASD thrust · SPACE scan · F survey/dock/scoop · click a star to plot a course · R new sector</footer>
 <p id="status" role="status" aria-live="polite"></p>
 
 <script type="module" src="./js/main.js"></script>

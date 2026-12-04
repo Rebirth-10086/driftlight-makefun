@@ -84,6 +84,27 @@ export function drawScene(ctx, game, view, time) {
     drawPlanet(ctx, planet, toScreen, time);
   }
 
+  drawEncounterSites(ctx, sector, toScreen, visible, time);
+
+  // The plotted course: a dashed line across the dark to the target star,
+  // with a reticle that breathes. Drawn under the ship, over the sky.
+  if (game.course) {
+    const [sx, sy] = toScreen(ship.x, ship.y);
+    const [tx, ty] = toScreen(game.course.x, game.course.y);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 207, 110, 0.75)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([9, 8]);
+    ctx.lineDashOffset = -time * 26;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.setLineDash([]);
+    const rr = 15 + 2.5 * Math.sin(time * 3);
+    ctx.strokeStyle = 'rgba(255, 207, 110, 0.95)';
+    ctx.beginPath(); ctx.arc(tx, ty, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    label(ctx, tx, ty - rr - 10, `COURSE: ${game.course.name.toUpperCase()}`, '#ffcf6e');
+  }
+
   // Scan pulses: expanding rings that thin as they travel.
   for (const pulse of scanner.pulses) {
     const [x, y] = toScreen(pulse.x, pulse.y);
@@ -107,6 +128,66 @@ function label(ctx, x, y, text, color) {
   ctx.textAlign = 'center';
   ctx.fillStyle = color;
   ctx.fillText(text, x, y);
+}
+
+function drawEncounterSites(ctx, sector, toScreen, visible, time) {
+  // Derelicts: broken grey hulls, tumbling very slowly, running lights dead.
+  for (const d of sector.derelicts ?? []) {
+    if (d.done || !visible(d.x, d.y, 90)) continue;
+    const [x, y] = toScreen(d.x, d.y);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(time * 0.11 + d.x) * 0.6);
+    ctx.fillStyle = '#5d6672';
+    ctx.beginPath();
+    ctx.moveTo(26, 0); ctx.lineTo(6, -9); ctx.lineTo(-20, -7); ctx.lineTo(-27, 0); ctx.lineTo(-18, 8); ctx.lineTo(8, 9);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#39424e';
+    ctx.fillRect(-6, -14, 10, 8);
+    ctx.fillRect(-16, 6, 12, 7);
+    ctx.restore();
+    if (Math.sin(time * 1.6 + d.x) > 0.86) {
+      ctx.fillStyle = 'rgba(255, 120, 90, 0.9)';
+      ctx.beginPath(); ctx.arc(x + 20, y - 6, 2.4, 0, Math.PI * 2); ctx.fill();
+    }
+    label(ctx, x, y + 30, d.name.toUpperCase(), 'rgba(170,185,200,0.75)');
+  }
+
+  // The unlicensed trader: a squat tender with a hand-painted price light.
+  const t = sector.trader;
+  if (t && !t.done && visible(t.x, t.y, 90)) {
+    const [x, y] = toScreen(t.x, t.y);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = '#8a6f4d';
+    ctx.beginPath();
+    ctx.moveTo(18, 0); ctx.lineTo(2, -11); ctx.lineTo(-16, -9); ctx.lineTo(-20, 0); ctx.lineTo(-16, 9); ctx.lineTo(2, 11);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = `rgba(255, 207, 110, ${0.45 + 0.4 * Math.sin(time * 4)})`;
+    ctx.beginPath(); ctx.arc(0, 0, 3.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    label(ctx, x, y + 28, 'UNLICENSED CHANDLER', 'rgba(255,207,110,0.8)');
+  }
+
+  // The leviathan: a vast translucent silhouette under the nebula's light.
+  const lev = sector.leviathan;
+  if (lev && !lev.done && visible(lev.x, lev.y, 320)) {
+    const [x, y] = toScreen(lev.x, lev.y);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.sin(time * 0.07) * 0.35);
+    const sway = Math.sin(time * 0.9) * 7;
+    ctx.fillStyle = 'rgba(150, 200, 235, 0.20)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 118, 26 + sway * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-110, 0); ctx.lineTo(-168, -30 + sway); ctx.lineTo(-160, 6); ctx.lineTo(-168, 34 + sway);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(190, 225, 255, 0.28)';
+    ctx.beginPath(); ctx.ellipse(30, -4, 52, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
 }
 
 function drawStarbase(ctx, base, toScreen, time) {

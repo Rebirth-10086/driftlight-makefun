@@ -9,6 +9,7 @@ export function createShip(x, y) {
     hull: 100, hullMax: 100,
     data: 0, dataBanked: 0, dataEarned: 0,
     relics: 0,
+    lifeforms: [],
     upgrades: { lens: false, sails: false, aegis: false },
     thrusting: false,
     particles: [],

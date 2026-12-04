@@ -14,7 +14,10 @@ export function grabHud() {
   return {
     fuelFill: byId('fuel-fill'), fuelNum: byId('fuel-num'),
     dataNum: byId('data-num'), hullNum: byId('hull-num'),
-    dayNum: byId('day-num'), relicNum: byId('relic-num'),
+    dayNum: byId('day-num'), relicNum: byId('relic-num'), lifeNum: byId('life-num'),
+    courseLine: byId('course-line'),
+    eventPanel: byId('eventpanel'), eventTitle: byId('event-title'),
+    eventBody: byId('event-body'), eventChoices: byId('event-choices'),
     objective: byId('objective'), scanBody: byId('scan-body'),
     log: byId('log'), toast: byId('toast'),
     basePanel: byId('basepanel'), baseStatus: byId('base-status'),
@@ -31,7 +34,41 @@ export function updateHud(hud, game) {
   hud.hullNum.textContent = String(Math.ceil(ship.hull));
   hud.dayNum.textContent = String(Math.floor(game.day));
   hud.relicNum.textContent = `${ship.relics} / 3`;
+  hud.lifeNum.textContent = `${ship.lifeforms.length} / ${game.sector.lifeTotal}`;
   hud.objective.textContent = objectiveText(game);
+}
+
+export function renderCourse(hud, game, text) {
+  hud.courseLine.textContent = text;
+  hud.courseLine.classList.toggle('hidden', !text);
+}
+
+// The encounter modal: title, the fiction, and one button per choice. A
+// choice the ship cannot pay for is shown disabled with its reason.
+export function renderEvent(hud, game, def, onChoose) {
+  hud.eventTitle.textContent = def.title;
+  hud.eventBody.textContent = def.body;
+  hud.eventChoices.innerHTML = '';
+  def.choices.forEach((choice, i) => {
+    const row = document.createElement('div');
+    row.className = 'event-row';
+    const btn = document.createElement('button');
+    btn.textContent = choice.label;
+    const ok = choice.can(game);
+    btn.disabled = !ok;
+    if (!ok && choice.denied) btn.title = choice.denied;
+    btn.addEventListener('click', () => onChoose(i));
+    const hint = document.createElement('span');
+    hint.className = 'event-hint';
+    hint.textContent = ok ? (choice.hint ?? '') : (choice.denied ?? choice.hint ?? '');
+    row.append(btn, hint);
+    hud.eventChoices.append(row);
+  });
+  hud.eventPanel.classList.remove('hidden');
+}
+
+export function hideEvent(hud) {
+  hud.eventPanel.classList.add('hidden');
 }
 
 function objectiveText(game) {

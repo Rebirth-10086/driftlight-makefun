@@ -20,8 +20,8 @@ export const PLANET_TYPES = {
   ocean:   { label: 'Ocean world',   yieldMin: 18, yieldMax: 30, hues: [205, 222], traits: ['biolume reefs', 'deep trenches', 'storm latitudes'] },
   crystal: { label: 'Crystal world', yieldMin: 24, yieldMax: 40, hues: [265, 190], traits: ['resonant spires', 'prism caves', 'singing flats'] },
   verdant: { label: 'Verdant world', yieldMin: 20, yieldMax: 34, hues: [130, 155], traits: ['canopy seas', 'spore meadows', 'ruined orchards'] },
-  barren:  { label: 'Barren world',  yieldMin: 8,  yieldMax: 14, hues: [36, 48],  traits: ['impact glass', 'dry seabeds', 'salt pillars'] },
-  ice:     { label: 'Ice world',     yieldMin: 14, yieldMax: 24, hues: [190, 205], traits: ['frozen geysers', 'methane lakes', 'aurora fields'] },
+  barren:  { label: 'Barren world',  yieldMin: 10, yieldMax: 16, hues: [36, 48],  traits: ['impact glass', 'dry seabeds', 'salt pillars'] },
+  ice:     { label: 'Ice world',     yieldMin: 15, yieldMax: 25, hues: [190, 205], traits: ['frozen geysers', 'methane lakes', 'aurora fields'] },
   giant:   { label: 'Gas giant',     yieldMin: 0,  yieldMax: 0,  hues: [28, 200], traits: ['hydrogen skimmings', 'storm eye', 'ring shepherds'] },
 };
 

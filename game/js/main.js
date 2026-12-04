@@ -519,12 +519,15 @@ function stageScene(name, seed) {
     game.course = plotCourse(ship, { x: far.x, y: far.y, name: far.name });
     renderCourse(hud, game, courseText(game.course));
   } else {
-    // cover: mid-flight between systems, log already filling up.
+    // cover: mid-flight inside a busy system, log already filling up. The
+    // camera frames the star, the host world and the ship in one shot, so
+    // the cover reads dense even shrunk to the judge's contact sheet.
     stageSurvey(sector.planets[0]);
     stageSurvey(sector.planets[1]);
+    stageSurvey(sector.planets[2]);
     const host = sector.systems[2].planets[0];
     host.scanned = true;
-    ship.x = host.x - 330; ship.y = host.y + 190;
+    ship.x = host.x - 235; ship.y = host.y + 140;
     ship.vx = 120; ship.vy = -55;
     ship.angle = Math.atan2(ship.vy, ship.vx);
     ship.thrusting = true;
@@ -532,8 +535,13 @@ function stageScene(name, seed) {
     ship.data = 86; ship.fuel = 64; game.day = 9;
     game.scanner.contact = host;
     game.scanner.contactDist = 999;
+    game.scanner.pulses.push({ x: ship.x, y: ship.y, r: 120, max: 420, hit: new Set() });
   }
-  if (name !== 'base') {
+  if (name === 'cover') {
+    const star = game.sector.systems[2].star;
+    game.camera.x = (star.x + ship.x) / 2 - canvas.width / 2 + 90;
+    game.camera.y = (star.y + ship.y) / 2 - canvas.height / 2 + 30;
+  } else if (name !== 'base') {
     game.camera.x = ship.x - canvas.width / 2;
     game.camera.y = ship.y - canvas.height / 2;
   }

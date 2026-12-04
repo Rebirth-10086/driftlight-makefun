@@ -99,6 +99,12 @@ html, body {
   color: var(--gold); background: rgba(8, 16, 28, .78);
   border: 1px dashed rgba(255, 207, 110, .55); border-radius: 6px; padding: 5px 10px;
 }
+#signal-line {
+  position: fixed; top: 96px; left: 16px; z-index: 4;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px;
+  color: #ffd98a; background: rgba(8, 16, 28, .78);
+  border: 1px solid rgba(255, 207, 110, .35); border-radius: 6px; padding: 5px 10px;
+}
 #eventpanel {
   position: fixed; left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: 460px; max-width: calc(100vw - 360px); background: rgba(7, 15, 26, .97);

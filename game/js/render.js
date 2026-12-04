@@ -2,6 +2,8 @@
 // read as places, the belt, Halcyon Starbase, scan rings, and the ship with
 // its engine plume. Pure canvas, no images.
 
+import { WORLD } from './galaxy.js';
+
 function hashCode(text) {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -121,6 +123,53 @@ export function drawScene(ctx, game, view, time) {
 
   // Edge arrow home: a small chevron at the screen edge pointing to the base.
   drawHomeArrow(ctx, game, view);
+
+  drawMinimap(ctx, game, view, time);
+}
+
+// The chart table in the corner: the whole sector at a glance. Stars and the
+// starbase are charted from the start; planets appear once scanned, relic
+// sites glint gold once read, and the white frame is what the main view sees.
+function drawMinimap(ctx, game, view, time) {
+  const { sector, ship } = game;
+  const w = 196, h = 140;
+  const x0 = 14, y0 = view.h - h - 36;
+  const kx = w / WORLD.w, ky = h / WORLD.h;
+  const px = (x) => x0 + x * kx;
+  const py = (y) => y0 + y * ky;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(6, 12, 22, 0.78)';
+  ctx.strokeStyle = 'rgba(110, 231, 255, 0.35)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+
+  for (const system of sector.systems) {
+    ctx.fillStyle = `hsl(${system.star.hue}, 90%, 68%)`;
+    ctx.beginPath(); ctx.arc(px(system.star.x), py(system.star.y), 3, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const p of sector.planets) {
+    if (!p.scanned && !p.surveyed) continue;
+    ctx.fillStyle = p.hasRelic ? '#ffcf6e' : 'rgba(210, 228, 245, 0.85)';
+    ctx.beginPath(); ctx.arc(px(p.x), py(p.y), p.hasRelic ? 2.6 : 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  const b = sector.starbase;
+  ctx.fillStyle = '#7fd4e8';
+  ctx.fillRect(px(b.x) - 3, py(b.y) - 3, 6, 6);
+
+  // The viewport frame, then the ship as a pulsing blip.
+  ctx.strokeStyle = 'rgba(223, 233, 245, 0.4)';
+  ctx.strokeRect(px(game.camera.x), py(game.camera.y), view.w * kx, view.h * ky);
+  const pulse = 2.2 + Math.sin(time * 3.2) * 0.8;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(px(ship.x), py(ship.y), pulse, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(143, 166, 189, 0.9)';
+  ctx.fillText('SECTOR CHART', x0 + 6, y0 + 13);
 }
 
 function label(ctx, x, y, text, color) {

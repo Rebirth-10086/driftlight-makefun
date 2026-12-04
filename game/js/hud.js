@@ -15,7 +15,7 @@ export function grabHud() {
     fuelFill: byId('fuel-fill'), fuelNum: byId('fuel-num'),
     dataNum: byId('data-num'), hullNum: byId('hull-num'),
     dayNum: byId('day-num'), relicNum: byId('relic-num'), lifeNum: byId('life-num'),
-    courseLine: byId('course-line'),
+    courseLine: byId('course-line'), signalLine: byId('signal-line'),
     eventPanel: byId('eventpanel'), eventTitle: byId('event-title'),
     eventBody: byId('event-body'), eventChoices: byId('event-choices'),
     objective: byId('objective'), scanBody: byId('scan-body'),
@@ -36,6 +36,26 @@ export function updateHud(hud, game) {
   hud.relicNum.textContent = `${ship.relics} / 3`;
   hud.lifeNum.textContent = `${ship.lifeforms.length} / ${game.sector.lifeTotal}`;
   hud.objective.textContent = objectiveText(game);
+  renderSignal(hud, game);
+}
+
+// The deep-signal readout: the ship's long-range ear, pointed at the nearest
+// relic that has not been charted yet. Strength and bearing only — the
+// hunting stays the player's, but it is no longer blind.
+const BEARINGS = ['→', '↘', '↓', '↙', '←', '↖', '↑', '↗'];
+function renderSignal(hud, game) {
+  const { ship, sector } = game;
+  let best = null, bestD = Infinity;
+  for (const p of sector.planets) {
+    if (!p.hasRelic || p.surveyed) continue;
+    const d = Math.hypot(p.x - ship.x, p.y - ship.y);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (!best) { hud.signalLine.classList.add('hidden'); return; }
+  const strength = bestD < 1000 ? 'STRONG' : bestD < 1700 ? 'STEADY' : bestD < 2600 ? 'WEAK' : 'FAINT';
+  const idx = ((Math.round(Math.atan2(best.y - ship.y, best.x - ship.x) / (Math.PI / 4)) % 8) + 8) % 8;
+  hud.signalLine.textContent = `DEEP SIGNAL · ${strength} ${BEARINGS[idx]} — a relic sleeps that way`;
+  hud.signalLine.classList.remove('hidden');
 }
 
 export function renderCourse(hud, game, text) {

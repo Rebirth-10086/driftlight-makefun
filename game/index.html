@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRIFTLIGHT — a space exploration game</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./css/driftlight.css">
+</head>
+<body>
+<canvas id="space" aria-label="DRIFTLIGHT sector map: fly the survey ship between star systems"></canvas>
+
+<header id="hud">
+  <div class="brand">DRIFTLIGHT</div>
+  <div class="gauge fuel">
+    <label>FUEL</label>
+    <div class="bar"><div id="fuel-fill"></div></div>
+    <span id="fuel-num" class="num">100</span>
+  </div>
+  <div class="stat"><label>DATA</label><span id="data-num" class="num gold">0</span></div>
+  <div class="stat"><label>HULL</label><span id="hull-num" class="num">100</span></div>
+  <div class="stat"><label>DAY</label><span id="day-num" class="num">1</span></div>
+  <div class="stat"><label>RELICS</label><span id="relic-num" class="num">0 / 3</span></div>
+  <div id="objective">Chart the three relic sites, bank 300 DATA, then dock at Halcyon Starbase.</div>
+</header>
+
+<aside id="side">
+  <section id="scanpanel">
+    <h2>SCAN</h2>
+    <div id="scan-body">No contact. Fly close to a planet and press <b>SPACE</b> to pulse a scan.</div>
+  </section>
+  <section id="logpanel">
+    <h2>DISCOVERY LOG</h2>
+    <ol id="log"></ol>
+  </section>
+</aside>
+
+<div id="toast" class="hidden"></div>
+
+<section id="basepanel" class="hidden">
+  <h2>HALCYON STARBASE — EXCHANGE</h2>
+  <p id="base-status">Docked. The exchange converts DATA into fuel and repairs.</p>
+  <div class="base-row"><span>Refuel +20 FUEL</span><button id="buy-fuel">4 DATA</button></div>
+  <div class="base-row"><span>Patch +20 HULL</span><button id="buy-hull">5 DATA</button></div>
+  <div class="base-row"><span>File survey charts (bank DATA)</span><button id="bank-data">BANK</button></div>
+  <button id="leave-base" class="wide">Undock</button>
+</section>
+
+<section id="title-screen">
+  <h1>DRIFTLIGHT</h1>
+  <p class="tag">One ship. One uncharted sector. Three relics sleeping in the dark.</p>
+  <p class="brief">Burn fuel to fly, pulse scans to learn what a planet hides, survey it to earn
+  <b>DATA</b>. Scoop fuel from gas giants if you dare, trade at Halcyon Starbase, and bring
+  home the relics before the tank runs dry.</p>
+  <button id="launch">LAUNCH THE SURVEY</button>
+  <p class="keys">WASD / arrows — thrust &nbsp;·&nbsp; SPACE — scan &nbsp;·&nbsp; F — survey / dock / scoop &nbsp;·&nbsp; mouse — aim scan</p>
+</section>
+
+<section id="end-screen" class="hidden">
+  <h1 id="end-title">SURVEY COMPLETE</h1>
+  <p id="end-text"></p>
+  <button id="again">FLY A NEW SECTOR</button>
+</section>
+
+<footer id="help">WASD thrust · SPACE scan · F survey/dock/scoop · R new sector</footer>
+<p id="status" role="status" aria-live="polite"></p>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

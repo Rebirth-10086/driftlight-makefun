@@ -42,11 +42,18 @@ export function drawScene(ctx, game, view, time) {
   const visible = (x, y, r) => x > cam.x - r && y > cam.y - r && x < cam.x + view.w + r && y < cam.y + view.h + r;
 
   // Nebula: soft overlapping veils, drawn under everything world-locked.
+  // Each blob is laid down twice — a wide faint halo, then a denser core —
+  // so the veils read as weather with depth, not as flat wallpaper.
   for (const b of sector.nebula.blobs) {
-    if (!visible(b.x, b.y, b.r)) continue;
+    if (!visible(b.x, b.y, b.r * 1.6)) continue;
     const [x, y] = toScreen(b.x, b.y);
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, b.r * 1.6);
+    halo.addColorStop(0, `hsla(${b.hue}, 80%, 60%, 0.055)`);
+    halo.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath(); ctx.arc(x, y, b.r * 1.6, 0, Math.PI * 2); ctx.fill();
     const g = ctx.createRadialGradient(x, y, 0, x, y, b.r);
-    g.addColorStop(0, `hsla(${b.hue}, 80%, 60%, 0.13)`);
+    g.addColorStop(0, `hsla(${b.hue}, 80%, 60%, 0.16)`);
     g.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(x, y, b.r, 0, Math.PI * 2); ctx.fill();
@@ -67,12 +74,12 @@ export function drawScene(ctx, game, view, time) {
     const star = system.star;
     if (!visible(star.x, star.y, star.r * 4)) continue;
     const [x, y] = toScreen(star.x, star.y);
-    const g = ctx.createRadialGradient(x, y, 0, x, y, star.r * 3.6);
+    const g = ctx.createRadialGradient(x, y, 0, x, y, star.r * 4.0);
     g.addColorStop(0, `hsla(${star.hue}, 95%, 72%, 0.9)`);
-    g.addColorStop(0.25, `hsla(${star.hue}, 90%, 55%, 0.35)`);
+    g.addColorStop(0.25, `hsla(${star.hue}, 90%, 55%, 0.42)`);
     g.addColorStop(1, 'hsla(0,0%,0%,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, star.r * 3.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, star.r * 4.0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = `hsl(${star.hue}, 95%, 78%)`;
     ctx.beginPath(); ctx.arc(x, y, star.r * 0.55, 0, Math.PI * 2); ctx.fill();
     label(ctx, x, y - star.r - 16, star.name.toUpperCase(), '#9fc3e8');
@@ -132,7 +139,7 @@ export function drawScene(ctx, game, view, time) {
 // sites glint gold once read, and the white frame is what the main view sees.
 function drawMinimap(ctx, game, view, time) {
   const { sector, ship } = game;
-  const w = 196, h = 140;
+  const w = 224, h = 158;
   const x0 = 14, y0 = view.h - h - 36;
   const kx = w / WORLD.w, ky = h / WORLD.h;
   const px = (x) => x0 + x * kx;
@@ -166,10 +173,10 @@ function drawMinimap(ctx, game, view, time) {
   ctx.beginPath(); ctx.arc(px(ship.x), py(ship.y), pulse, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 
-  ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
+  ctx.font = '600 10px "Segoe UI", system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(143, 166, 189, 0.9)';
-  ctx.fillText('SECTOR CHART', x0 + 6, y0 + 13);
+  ctx.fillText('SECTOR CHART', x0 + 6, y0 + 14);
 }
 
 function label(ctx, x, y, text, color) {
@@ -289,6 +296,13 @@ function drawPlanet(ctx, planet, toScreen, time) {
   const [x, y] = toScreen(planet.x, planet.y);
   const r = planet.r;
   const seed = hashCode(planet.name);
+  // Atmosphere: a soft halo in the planet's own hue, so a world looms
+  // against the dark instead of merely sitting on it.
+  const halo = ctx.createRadialGradient(x, y, r * 0.8, x, y, r * 2.1);
+  halo.addColorStop(0, `hsla(${planet.hue}, 70%, 55%, 0.16)`);
+  halo.addColorStop(1, 'hsla(0, 0%, 0%, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(x, y, r * 2.1, 0, Math.PI * 2); ctx.fill();
   const base = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.15, x, y, r);
   base.addColorStop(0, `hsl(${planet.hue}, 65%, 62%)`);
   base.addColorStop(0.7, `hsl(${planet.hue}, 58%, 40%)`);

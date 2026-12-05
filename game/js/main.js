@@ -477,13 +477,14 @@ function stageScene(name, seed) {
   } else if (name === 'discovery') {
     stageSurvey(sector.planets[0]);
     stageSurvey(sector.planets[2]);
-    ship.x = relicPlanet.x - relicPlanet.r - 105; ship.y = relicPlanet.y + 30;
+    ship.x = relicPlanet.x - relicPlanet.r - 82; ship.y = relicPlanet.y + 24;
     ship.angle = -0.4;
     game.day = 17;
     game.scanner.contact = relicPlanet;
     game.scanner.contactDist = 80;
     stageSurvey(relicPlanet);
     ship.fuel = 47;
+    game.scanner.pulses.push({ x: ship.x, y: ship.y, r: 80, max: 360, hit: new Set() });
   } else if (name === 'base') {
     stageSurvey(sector.planets[0]);
     stageSurvey(sector.planets[1]);
@@ -498,25 +499,28 @@ function stageScene(name, seed) {
     stageSurvey(sector.planets[0]);
     stageSurvey(sector.planets[1]);
     const hulk = sector.derelicts[0];
-    ship.x = hulk.x - 120; ship.y = hulk.y + 55;
+    ship.x = hulk.x - 100; ship.y = hulk.y + 42;
     ship.angle = 0.35;
     ship.data = 58; ship.fuel = 71; game.day = 11;
     openEvent('derelict', hulk);
   } else if (name === 'course') {
     stageSurvey(sector.planets[0]);
     stageSurvey(sector.planets[2]);
-    const host = sector.systems[1].planets[0];
+    // Frame the destination, not just the departure: the ship rides the
+    // last stretch toward Kelm, so the dashed line, the breathing reticle
+    // and the target star itself all land inside one shot.
+    const target = sector.systems[2].star;
+    const host = sector.systems[2].planets[0];
     host.scanned = true;
-    ship.x = host.x - 260; ship.y = host.y + 330;
-    ship.vx = 95; ship.vy = 62;
+    ship.x = target.x - 430; ship.y = target.y + 250;
+    ship.vx = 108; ship.vy = -64;
     ship.angle = Math.atan2(ship.vy, ship.vx);
     ship.thrusting = true;
     prefillPlume(ship, 22);
     ship.data = 64; ship.fuel = 78; game.day = 8;
     game.scanner.contact = host;
     game.scanner.contactDist = 999;
-    const far = sector.systems[4].star;
-    game.course = plotCourse(ship, { x: far.x, y: far.y, name: far.name });
+    game.course = plotCourse(ship, { x: target.x, y: target.y, name: target.name });
     renderCourse(hud, game, courseText(game.course));
   } else {
     // cover: mid-flight inside a busy system, log already filling up. The
@@ -527,8 +531,16 @@ function stageScene(name, seed) {
     stageSurvey(sector.planets[2]);
     const host = sector.systems[2].planets[0];
     host.scanned = true;
-    ship.x = host.x - 235; ship.y = host.y + 140;
-    ship.vx = 120; ship.vy = -55;
+    // Park the ship just outside the host, on the far side from its star,
+    // already turning for home: the world looms in the foreground and the
+    // plotted course to the star crosses the whole frame. (Simply moving
+    // the ship nearer the host put it on top of the star instead — at
+    // seed 7 the host orbits barely 200 units out, on the star's flank.)
+    const home = sector.systems[2].star;
+    const away = Math.atan2(host.y - home.y, host.x - home.x);
+    ship.x = host.x + Math.cos(away) * (host.r + 118);
+    ship.y = host.y + Math.sin(away) * (host.r + 118) + 26;
+    ship.vx = -Math.cos(away) * 118; ship.vy = -Math.sin(away) * 118;
     ship.angle = Math.atan2(ship.vy, ship.vx);
     ship.thrusting = true;
     prefillPlume(ship, 26);
@@ -536,14 +548,28 @@ function stageScene(name, seed) {
     game.scanner.contact = host;
     game.scanner.contactDist = 999;
     game.scanner.pulses.push({ x: ship.x, y: ship.y, r: 120, max: 420, hit: new Set() });
+    game.scanner.pulses.push({ x: ship.x, y: ship.y, r: 285, max: 470, hit: new Set() });
+    game.course = plotCourse(ship, { x: home.x, y: home.y, name: home.name });
+    renderCourse(hud, game, courseText(game.course));
     // The staged surveys fire toasts; the cover frame reads cleaner without
     // one hanging over the star, so hide it for the portrait.
     hud.toast.classList.add('hidden');
   }
   if (name === 'cover') {
     const star = game.sector.systems[2].star;
-    game.camera.x = (star.x + ship.x) / 2 - canvas.width / 2 + 90;
-    game.camera.y = (star.y + ship.y) / 2 - canvas.height / 2 + 30;
+    game.camera.x = (star.x + ship.x) / 2 - canvas.width / 2 + 60;
+    game.camera.y = (star.y + ship.y) / 2 - canvas.height / 2 + 20;
+  } else if (name === 'course') {
+    // Split the frame between the ship and its destination star.
+    const target = game.sector.systems[2].star;
+    game.camera.x = (target.x + ship.x) / 2 - canvas.width / 2 + 30;
+    game.camera.y = (target.y + ship.y) / 2 - canvas.height / 2 + 10;
+  } else if (name === 'encounter') {
+    // The modal owns the centre of the screen; park the hulk and the ship
+    // in the clear dark to its left, where the wreck can actually be seen.
+    const hulk = game.sector.derelicts[0];
+    game.camera.x = hulk.x - 285;
+    game.camera.y = hulk.y - 300;
   } else if (name !== 'base') {
     game.camera.x = ship.x - canvas.width / 2;
     game.camera.y = ship.y - canvas.height / 2;
